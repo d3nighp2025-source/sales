@@ -1,0 +1,49 @@
+@model List<StockOpnameReportViewModel>
+@{
+    ViewData["Title"] = "Laporan Stock Opname (Penyesuaian Stok)";
+}
+<div class="card">
+    <div class="card-header">
+        <h5><i class="fas fa-clipboard-list me-2"></i>Laporan Stock Opname (Penyesuaian Stok)</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row mb-3">
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Dari Tanggal</label>
+                <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Sampai Tanggal</label>
+                <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-argon d-block"><i class="fas fa-filter me-1"></i> Filter</button>
+            </div>
+        </form>
+        <div class="table-responsive">
+            <table class="table data-table table-sm">
+                <thead><tr><th>No. Bukti</th><th>Tanggal</th><th>Kode</th><th>Nama Barang</th><th class="text-center">Stok Sistem</th><th class="text-center">Stok Fisik</th><th class="text-center">Selisih</th><th>Keterangan</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.NoBukti</td>
+                            <td>@item.Tanggal.ToString("dd/MM/yyyy")</td>
+                            <td>@item.KodeBarang</td>
+                            <td>@item.NamaBarang</td>
+                            <td class="text-center">@item.StokSistem</td>
+                            <td class="text-center">@item.StokFisik</td>
+                            <td class="text-center">
+                                @if (item.Selisih > 0) { <span class="badge bg-success">+@item.Selisih</span> }
+                                else if (item.Selisih < 0) { <span class="badge bg-danger">@item.Selisih</span> }
+                                else { <span class="badge bg-secondary">0</span> }
+                            </td>
+                            <td>@item.Keterangan</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

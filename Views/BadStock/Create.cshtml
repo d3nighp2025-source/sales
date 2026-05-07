@@ -1,0 +1,62 @@
+@model BadStockTransaction
+@{
+    ViewData["Title"] = "Tambah Bad Stock";
+}
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-exclamation-triangle me-2"></i>Tambah Bad Stock (Retur)</h5></div>
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="NoBukti" class="form-label fw-bold"></label>
+                    <input asp-for="NoBukti" class="form-control" readonly />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Tanggal" class="form-label fw-bold"></label>
+                    <input asp-for="Tanggal" class="form-control" type="date" value="@Model.Tanggal.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold">Cari Barang / Scan Barcode</label>
+                    <input type="text" id="searchBarang" class="form-control" placeholder="Ketik nama/kode/barcode..." autocomplete="off" />
+                    <div id="searchResults" class="list-group position-absolute" style="z-index:999; display:none;"></div>
+                    <input asp-for="BarangId" type="hidden" id="barangId" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Qty" class="form-label fw-bold"></label>
+                    <input asp-for="Qty" class="form-control" type="number" min="1" />
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label asp-for="Keterangan" class="form-label fw-bold"></label>
+                    <input asp-for="Keterangan" class="form-control" />
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-argon"><i class="fas fa-save me-1"></i> Simpan</button>
+                <a asp-action="Index" class="btn btn-secondary">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+<script>
+$('#searchBarang').on('input', function() {
+    var term = $(this).val();
+    if (term.length < 2) { $('#searchResults').hide(); return; }
+    $.get('/Barang/Search', { term: term }, function(data) {
+        var html = '';
+        data.forEach(function(b) {
+            html += '<a href="#" class="list-group-item list-group-item-action si" data-id="'+b.id+'" data-kode="'+b.kode+'" data-nama="'+b.nama+'"><strong>'+b.kode+'</strong> - '+b.nama+' (Stok: '+b.saldoAkhir+')</a>';
+        });
+        if (!data.length) html='<div class="list-group-item text-muted">Tidak ditemukan</div>';
+        $('#searchResults').html(html).show();
+    });
+});
+$(document).on('click','.si',function(e){ e.preventDefault(); $('#barangId').val($(this).data('id')); $('#searchBarang').val($(this).data('kode')+' - '+$(this).data('nama')); $('#searchResults').hide(); });
+$(document).on('keydown','#searchBarang',function(e){
+    if(e.key==='Enter'){ e.preventDefault(); var val=$(this).val().trim();
+        $.get('/Barang/GetByBarcode',{barcode:val},function(d){ $('#barangId').val(d.id); $('#searchBarang').val(d.kode+' - '+d.nama); }).fail(function(){}); }
+});
+$(document).click(function(e){if(!$(e.target).closest('#searchBarang,#searchResults').length)$('#searchResults').hide();});
+</script>
+}

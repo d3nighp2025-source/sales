@@ -1,0 +1,43 @@
+@model List<FastSlowMovingViewModel>
+@{
+    ViewData["Title"] = "Laporan Fast / Slow Moving";
+}
+<div class="card">
+    <div class="card-header">
+        <h5><i class="fas fa-tachometer-alt me-2"></i>Report Fast Moving / Slow Moving</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row mb-3">
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Periode (Bulan Terakhir)</label>
+                <input type="number" name="months" class="form-control" value="@ViewBag.Months" min="1" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-argon d-block"><i class="fas fa-filter me-1"></i> Filter</button>
+            </div>
+        </form>
+        <div class="table-responsive">
+            <table class="table data-table table-sm">
+                <thead><tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th class="text-center">Total Terjual</th><th class="text-center">Jumlah Transaksi</th><th class="text-center">Status</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><span class="badge bg-primary">@item.KodeBarang</span></td>
+                            <td>@item.NamaBarang</td>
+                            <td>@item.Kategori</td>
+                            <td class="text-center fw-bold">@item.TotalTerjual</td>
+                            <td class="text-center">@item.TotalTransaksi</td>
+                            <td class="text-center">
+                                @if (item.Status == "Fast Moving") { <span class="badge bg-success">Fast Moving</span> }
+                                else if (item.Status == "Medium Moving") { <span class="badge bg-warning text-dark">Medium Moving</span> }
+                                else { <span class="badge bg-danger">Slow Moving</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

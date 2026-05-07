@@ -1,31 +1,58 @@
-using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SalesApp.Data;
 using SalesApp.Models;
+using SalesApp.Models.ViewModels;
+using System.Diagnostics;
 
-namespace SalesApp.Controllers;
-
-public class HomeController : Controller
+namespace SalesApp.Controllers
 {
-    private readonly ILogger<HomeController> _logger;
-
-    public HomeController(ILogger<HomeController> logger)
+    [Authorize]
+    public class HomeController : Controller
     {
-        _logger = logger;
-    }
+        private readonly ApplicationDbContext _context;
 
-    public IActionResult Index()
-    {
-        return View();
-    }
+        public HomeController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
 
-    public IActionResult Privacy()
-    {
-        return View();
-    }
+        public async Task<IActionResult> Index()
+        {
+            var now = DateTime.Now;
+            var startOfMonth = new DateTime(now.Year, now.Month, 1);
 
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            var model = new DashboardViewModel
+            {
+                TotalBarang = await _context.Barangs.CountAsync(),
+                TotalCustomer = await _context.Customers.CountAsync(),
+                TotalSupplier = await _context.Suppliers.CountAsync(),
+                TotalPenjualan = await _context.Penjualans.Where(p => p.Tanggal >= startOfMonth).CountAsync(),
+                TotalPembelian = await _context.Pembelians.Where(p => p.Tanggal >= startOfMonth).CountAsync(),
+                TotalPendapatan = await _context.Penjualans.Where(p => p.Tanggal >= startOfMonth).SumAsync(p => p.TotalAmount),
+                TotalPengeluaran = await _context.Pembelians.Where(p => p.Tanggal >= startOfMonth).SumAsync(p => p.TotalAmount),
+                TotalBadStock = await _context.BadStocks.Where(b => b.Tanggal >= startOfMonth).SumAsync(b => b.Qty),
+                LowStockItems = await _context.Barangs
+                    .Where(b => b.SaldoAkhir <= b.StokMinimum)
+                    .OrderBy(b => b.SaldoAkhir)
+                    .Take(10)
+                    .Select(b => new TopBarangViewModel
+                    {
+                        NamaBarang = b.Nama,
+                        SaldoAkhir = b.SaldoAkhir,
+                        StokMinimum = b.StokMinimum
+                    })
+                    .ToListAsync()
+            };
+
+            return View(model);
+        }
+
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Error()
+        {
+            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
     }
 }

@@ -1,0 +1,26 @@
+@model Kategori
+@{
+    ViewData["Title"] = "Tambah Kategori";
+}
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-plus-circle me-2"></i>Tambah Kategori</h5></div>
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Nama" class="form-label fw-bold"></label>
+                    <input asp-for="Nama" class="form-control" />
+                    <span asp-validation-for="Nama" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Keterangan" class="form-label fw-bold"></label>
+                    <input asp-for="Keterangan" class="form-control" />
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-argon"><i class="fas fa-save me-1"></i> Simpan</button>
+                <a asp-action="Index" class="btn btn-secondary">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>

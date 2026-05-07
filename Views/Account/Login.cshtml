@@ -1,0 +1,71 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - SalesApp</title>
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body { background: linear-gradient(195deg, #42424a 0%, #191919 100%); min-height: 100vh; font-family: 'Open Sans', sans-serif; }
+        .login-card { max-width: 420px; margin: auto; margin-top: 10vh; border-radius: 1rem; box-shadow: 0 20px 27px 0 rgba(0,0,0,.05); }
+        .login-header { background: linear-gradient(87deg, #5e72e4 0, #825ee4 100%); border-radius: 1rem 1rem 0 0; padding: 2rem; text-align: center; color: #fff; }
+        .login-header h3 { margin: 0; font-weight: 700; }
+        .login-header p { margin: 0.5rem 0 0; opacity: 0.8; font-size: 0.875rem; }
+        .login-body { padding: 2rem; }
+        .form-control { border-radius: 0.5rem; padding: 0.75rem 1rem; border: 1px solid #cad1d7; }
+        .form-control:focus { border-color: #5e72e4; box-shadow: 0 0 0 2px rgba(94,114,228,.25); }
+        .btn-login { background: linear-gradient(87deg, #5e72e4 0, #825ee4 100%); border: none; border-radius: 0.5rem; padding: 0.75rem; font-weight: 600; width: 100%; color: #fff; font-size: 0.95rem; }
+        .btn-login:hover { transform: translateY(-1px); box-shadow: 0 7px 14px rgba(50,50,93,.1), 0 3px 6px rgba(0,0,0,.08); color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="login-card card">
+            <div class="login-header">
+                <i class="fas fa-boxes-stacked fa-2x mb-2"></i>
+                <h3>SalesApp</h3>
+                <p>Sistem Manajemen Barang & Penjualan</p>
+            </div>
+            <div class="login-body">
+                <form asp-action="Login" method="post">
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label fw-bold text-sm">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <input asp-for="UserName" class="form-control" placeholder="Masukkan username" />
+                        </div>
+                        <span asp-validation-for="UserName" class="text-danger text-sm"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-bold text-sm">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            <input asp-for="Password" class="form-control" placeholder="Masukkan password" />
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger text-sm"></span>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label text-sm">Ingat Saya</label>
+                    </div>
+                    <button type="submit" class="btn btn-login">
+                        <i class="fas fa-sign-in-alt me-2"></i> Masuk
+                    </button>
+                </form>
+                <div class="text-center mt-3">
+                    <small class="text-muted">Default: admin / Admin123</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

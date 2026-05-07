@@ -1,8 +1,192 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card bg-gradient-primary">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Total Barang</div>
+                    <div class="stat-value">@Model.TotalBarang</div>
+                </div>
+                <div class="stat-icon"><i class="fas fa-box"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card bg-gradient-success">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Penjualan (Bulan Ini)</div>
+                    <div class="stat-value">@Model.TotalPenjualan</div>
+                    <small>Rp @Model.TotalPendapatan.ToString("N0")</small>
+                </div>
+                <div class="stat-icon"><i class="fas fa-shopping-cart"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card bg-gradient-info">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Pembelian (Bulan Ini)</div>
+                    <div class="stat-value">@Model.TotalPembelian</div>
+                    <small>Rp @Model.TotalPengeluaran.ToString("N0")</small>
+                </div>
+                <div class="stat-icon"><i class="fas fa-store"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card bg-gradient-danger">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Bad Stock (Bulan Ini)</div>
+                    <div class="stat-value">@Model.TotalBadStock</div>
+                </div>
+                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card bg-gradient-dark">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Total Customer</div>
+                    <div class="stat-value">@Model.TotalCustomer</div>
+                </div>
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card bg-gradient-warning">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Total Supplier</div>
+                    <div class="stat-value">@Model.TotalSupplier</div>
+                </div>
+                <div class="stat-icon"><i class="fas fa-truck"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-chart-line me-2"></i>Grafik Penjualan & Pembelian</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="salesChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-exclamation-circle me-2 text-danger"></i>Stok Rendah</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Barang</th>
+                                <th class="text-center">Stok</th>
+                                <th class="text-center">Min</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.LowStockItems)
+                            {
+                                <tr>
+                                    <td>@item.NamaBarang</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-danger">@item.SaldoAkhir</span>
+                                    </td>
+                                    <td class="text-center">@item.StokMinimum</td>
+                                </tr>
+                            }
+                            @if (!Model.LowStockItems.Any())
+                            {
+                                <tr><td colspan="3" class="text-center text-muted py-3">Semua stok aman</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function() {
+    Promise.all([
+        fetch('/Report/GetSalesChartData').then(r => r.json()),
+        fetch('/Report/GetPurchaseChartData').then(r => r.json())
+    ]).then(([salesData, purchaseData]) => {
+        const allLabels = [...new Set([...salesData.map(d => d.label), ...purchaseData.map(d => d.label)])].sort();
+
+        const salesValues = allLabels.map(l => {
+            const found = salesData.find(d => d.label === l);
+            return found ? found.value : 0;
+        });
+
+        const purchaseValues = allLabels.map(l => {
+            const found = purchaseData.find(d => d.label === l);
+            return found ? found.value : 0;
+        });
+
+        new Chart(document.getElementById('salesChart'), {
+            type: 'line',
+            data: {
+                labels: allLabels,
+                datasets: [
+                    {
+                        label: 'Penjualan',
+                        data: salesValues,
+                        borderColor: '#2dce89',
+                        backgroundColor: 'rgba(45,206,137,0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Pembelian',
+                        data: purchaseValues,
+                        borderColor: '#5e72e4',
+                        backgroundColor: 'rgba(94,114,228,0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rp ' + value.toLocaleString('id-ID');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+});
+</script>
+}
