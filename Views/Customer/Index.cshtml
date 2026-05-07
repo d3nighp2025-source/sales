@@ -1,0 +1,36 @@
+@model List<Customer>
+@{
+    ViewData["Title"] = "Data Customer";
+}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5><i class="fas fa-users me-2"></i>Data Customer</h5>
+        <a asp-action="Create" class="btn btn-argon btn-sm"><i class="fas fa-plus me-1"></i> Tambah Customer</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table data-table">
+                <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Telepon</th><th>Email</th><th>Aksi</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><span class="badge bg-info">@item.Kode</span></td>
+                            <td>@item.Nama</td>
+                            <td>@item.Alamat</td>
+                            <td>@item.Telepon</td>
+                            <td>@item.Email</td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Yakin hapus?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

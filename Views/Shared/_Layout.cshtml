@@ -1,49 +1,233 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<SalesApp.Models.ApplicationUser> SignInManager
+@inject UserManager<SalesApp.Models.ApplicationUser> UserManager
+<!DOCTYPE html>
+<html lang="id">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title>@ViewData["Title"] - SalesApp</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/SalesApp.styles.css" asp-append-version="true" />
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --argon-primary: #5e72e4;
+            --argon-success: #2dce89;
+            --argon-danger: #f5365c;
+            --argon-warning: #fb6340;
+            --argon-info: #11cdef;
+            --argon-dark: #172b4d;
+            --argon-default: #344767;
+        }
+        body { font-family: 'Open Sans', sans-serif; background-color: #f8f9fe; }
+        .sidenav { position: fixed; top: 0; left: 0; width: 250px; height: 100vh; background: linear-gradient(195deg, #42424a 0%, #191919 100%); z-index: 1000; overflow-y: auto; transition: all 0.3s; }
+        .sidenav .navbar-brand { padding: 1.5rem 1rem; text-align: center; }
+        .sidenav .navbar-brand span { color: #fff; font-size: 1.1rem; font-weight: 700; }
+        .sidenav .nav { padding: 0.5rem 1rem; }
+        .sidenav .nav-item { margin-bottom: 2px; }
+        .sidenav .nav-link { color: rgba(255,255,255,0.8); padding: 0.675rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; display: flex; align-items: center; transition: all 0.2s; }
+        .sidenav .nav-link:hover, .sidenav .nav-link.active { background: rgba(255,255,255,0.15); color: #fff; }
+        .sidenav .nav-link i { margin-right: 0.75rem; font-size: 0.9rem; width: 20px; text-align: center; }
+        .sidenav .nav-section { color: rgba(255,255,255,0.5); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; padding: 1rem 1rem 0.5rem; font-weight: 700; }
+        .main-content { margin-left: 250px; padding: 1.5rem; min-height: 100vh; }
+        .topnav { background: #fff; border-radius: 0.5rem; padding: 0.75rem 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 0 2rem 0 rgba(136,152,170,.15); display: flex; justify-content: space-between; align-items: center; }
+        .topnav .page-title { font-size: 1.1rem; font-weight: 600; color: var(--argon-dark); margin: 0; }
+        .card { border: 0; border-radius: 0.5rem; box-shadow: 0 0 2rem 0 rgba(136,152,170,.15); }
+        .card-header { background: transparent; border-bottom: 1px solid #e9ecef; padding: 1.25rem 1.5rem; }
+        .card-header h5 { margin: 0; font-weight: 600; color: var(--argon-dark); }
+        .bg-gradient-primary { background: linear-gradient(87deg, #5e72e4 0, #825ee4 100%) !important; }
+        .bg-gradient-success { background: linear-gradient(87deg, #2dce89 0, #2dcecc 100%) !important; }
+        .bg-gradient-danger { background: linear-gradient(87deg, #f5365c 0, #f56036 100%) !important; }
+        .bg-gradient-warning { background: linear-gradient(87deg, #fb6340 0, #fbb140 100%) !important; }
+        .bg-gradient-info { background: linear-gradient(87deg, #11cdef 0, #1171ef 100%) !important; }
+        .bg-gradient-dark { background: linear-gradient(87deg, #344767 0, #263148 100%) !important; }
+        .stat-card { border-radius: 0.5rem; padding: 1.25rem; color: #fff; }
+        .stat-card .stat-icon { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+        .stat-card .stat-value { font-size: 1.5rem; font-weight: 700; }
+        .stat-card .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; }
+        .btn-argon { background: var(--argon-primary); color: #fff; border: none; border-radius: 0.5rem; padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; transition: all 0.15s; }
+        .btn-argon:hover { background: #4a5cd4; color: #fff; transform: translateY(-1px); box-shadow: 0 7px 14px rgba(50,50,93,.1), 0 3px 6px rgba(0,0,0,.08); }
+        .table thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #8898aa; border-bottom: 1px solid #e9ecef; padding: 0.75rem 1rem; }
+        .table td { padding: 0.75rem 1rem; vertical-align: middle; font-size: 0.875rem; }
+        @@media (max-width: 768px) {
+            .sidenav { transform: translateX(-100%); }
+            .sidenav.show { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+    @RenderSection("Styles", required: false)
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">SalesApp</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <nav class="sidenav" id="sidenav">
+            <div class="navbar-brand">
+                <i class="fas fa-boxes-stacked text-white me-2"></i>
+                <span>SalesApp</span>
+            </div>
+            <div class="nav-section">Dashboard</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")" href="@Url.Action("Index", "Home")">
+                        <i class="fas fa-tv"></i> Dashboard
+                    </a>
+                </li>
+            </ul>
+            <div class="nav-section">Master Data</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Barang" ? "active" : "")" href="@Url.Action("Index", "Barang")">
+                        <i class="fas fa-box"></i> Barang
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Kategori" ? "active" : "")" href="@Url.Action("Index", "Kategori")">
+                        <i class="fas fa-tags"></i> Kategori
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customer" ? "active" : "")" href="@Url.Action("Index", "Customer")">
+                        <i class="fas fa-users"></i> Customer
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Supplier" ? "active" : "")" href="@Url.Action("Index", "Supplier")">
+                        <i class="fas fa-truck"></i> Supplier
+                    </a>
+                </li>
+            </ul>
+            <div class="nav-section">Transaksi</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Penjualan" ? "active" : "")" href="@Url.Action("Index", "Penjualan")">
+                        <i class="fas fa-shopping-cart"></i> Penjualan
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Pembelian" ? "active" : "")" href="@Url.Action("Index", "Pembelian")">
+                        <i class="fas fa-store"></i> Pembelian
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "BadStock" ? "active" : "")" href="@Url.Action("Index", "BadStock")">
+                        <i class="fas fa-exclamation-triangle"></i> Bad Stock
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "StockOpname" ? "active" : "")" href="@Url.Action("Index", "StockOpname")">
+                        <i class="fas fa-clipboard-check"></i> Stock Opname
+                    </a>
+                </li>
+            </ul>
+            <div class="nav-section">Report</div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("StockPosition", "Report")">
+                        <i class="fas fa-chart-bar"></i> Kartu Posisi Stock
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("StockMovement", "Report")">
+                        <i class="fas fa-exchange-alt"></i> Stock Movement
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("StockOpnameReport", "Report")">
+                        <i class="fas fa-clipboard-list"></i> Laporan Stock Opname
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("DeadStock", "Report")">
+                        <i class="fas fa-skull-crossbones"></i> Dead Stock
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("FastSlowMoving", "Report")">
+                        <i class="fas fa-tachometer-alt"></i> Fast / Slow Moving
+                    </a>
+                </li>
+            </ul>
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="nav-section">Administrasi</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" href="@Url.Action("Index", "Account")">
+                            <i class="fas fa-user-cog"></i> Manajemen User
+                        </a>
+                    </li>
+                </ul>
+            }
+        </nav>
+
+        <div class="main-content">
+            <div class="topnav">
+                <div>
+                    <button class="btn btn-sm d-md-none" onclick="document.getElementById('sidenav').classList.toggle('show')">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <span class="page-title">@ViewData["Title"]</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="me-3 text-sm text-muted">
+                        <i class="fas fa-user me-1"></i> @User.Identity?.Name
+                    </span>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </form>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - SalesApp - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i> @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i> @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @RenderBody()
         </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+    }
+    else
+    {
+        @RenderBody()
+    }
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            if ($.fn.DataTable) {
+                $('.data-table').DataTable({
+                    language: {
+                        search: "Cari:",
+                        lengthMenu: "Tampilkan _MENU_ data",
+                        info: "Menampilkan _START_ - _END_ dari _TOTAL_ data",
+                        paginate: { previous: "Sebelumnya", next: "Selanjutnya" },
+                        emptyTable: "Tidak ada data"
+                    }
+                });
+            }
+        });
+    </script>
+    @RenderSection("Scripts", required: false)
 </body>
 </html>

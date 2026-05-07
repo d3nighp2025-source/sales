@@ -1,0 +1,81 @@
+@model List<StockMovementViewModel>
+@{
+    ViewData["Title"] = "Laporan Barang Masuk & Keluar (Stock Movement)";
+}
+<div class="card">
+    <div class="card-header">
+        <h5><i class="fas fa-exchange-alt me-2"></i>Laporan Barang Masuk & Keluar (Stock Movement Report)</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row mb-3">
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Dari Tanggal</label>
+                <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Sampai Tanggal</label>
+                <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Barang</label>
+                <select name="barangId" class="form-select">
+                    <option value="">-- Semua Barang --</option>
+                    @{
+                        var barangList = ViewBag.Barangs as List<Barang> ?? new List<Barang>();
+                        foreach (var b in barangList)
+                        {
+                            var isSelected = ViewBag.BarangId != null && (int?)ViewBag.BarangId == b.Id;
+                            if (isSelected)
+                            {
+                                <option value="@b.Id" selected>@b.Kode - @b.Nama</option>
+                            }
+                            else
+                            {
+                                <option value="@b.Id">@b.Kode - @b.Nama</option>
+                            }
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-argon d-block"><i class="fas fa-filter me-1"></i> Filter</button>
+            </div>
+        </form>
+        <div class="table-responsive">
+            <table class="table data-table table-sm">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>No. Referensi</th>
+                        <th>Tipe</th>
+                        <th>Kode</th>
+                        <th>Nama Barang</th>
+                        <th class="text-center">Masuk</th>
+                        <th class="text-center">Keluar</th>
+                        <th class="text-center">Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.Tanggal.ToString("dd/MM/yyyy")</td>
+                            <td>@item.NoReferensi</td>
+                            <td>
+                                @if (item.TipeTransaksi == "Pembelian") { <span class="badge bg-info">@item.TipeTransaksi</span> }
+                                else if (item.TipeTransaksi == "Penjualan") { <span class="badge bg-success">@item.TipeTransaksi</span> }
+                                else { <span class="badge bg-danger">@item.TipeTransaksi</span> }
+                            </td>
+                            <td>@item.KodeBarang</td>
+                            <td>@item.NamaBarang</td>
+                            <td class="text-center text-info fw-bold">@(item.QtyMasuk > 0 ? item.QtyMasuk.ToString() : "-")</td>
+                            <td class="text-center text-danger fw-bold">@(item.QtyKeluar > 0 ? item.QtyKeluar.ToString() : "-")</td>
+                            <td class="text-center">@item.Saldo</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

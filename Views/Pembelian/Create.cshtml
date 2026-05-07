@@ -1,0 +1,140 @@
+@model PembelianViewModel
+@{
+    ViewData["Title"] = "Transaksi Pembelian Baru";
+}
+<div class="card mb-3">
+    <div class="card-header"><h5><i class="fas fa-store me-2"></i>Transaksi Pembelian Baru</h5></div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <label class="form-label fw-bold">No. Faktur</label>
+                <input type="text" id="noFaktur" class="form-control" value="@Model.Pembelian.NoFaktur" readonly />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Tanggal</label>
+                <input type="date" id="tanggal" class="form-control" value="@Model.Pembelian.Tanggal.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Supplier</label>
+                <select id="supplierId" class="form-select">
+                    <option value="">-- Pilih Supplier --</option>
+                    @foreach (var s in ViewBag.Suppliers as SelectList ?? new SelectList(Enumerable.Empty<SelectListItem>()))
+                    {
+                        <option value="@s.Value">@s.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Keterangan</label>
+                <input type="text" id="keterangan" class="form-control" />
+            </div>
+        </div>
+        <hr />
+        <div class="row mb-3">
+            <div class="col-md-5">
+                <label class="form-label fw-bold">Cari Barang / Scan Barcode</label>
+                <input type="text" id="searchBarang" class="form-control" placeholder="Ketik nama/kode/barcode barang..." autocomplete="off" />
+                <div id="searchResults" class="list-group position-absolute" style="z-index:999; width:calc(100% - 24px); display:none;"></div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold">Qty</label>
+                <input type="number" id="qty" class="form-control" value="1" min="1" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Harga Beli</label>
+                <input type="number" id="hargaBeli" class="form-control" step="0.01" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <button type="button" id="btnAddItem" class="btn btn-argon d-block w-100"><i class="fas fa-plus me-1"></i> Tambah</button>
+            </div>
+        </div>
+        <input type="hidden" id="selectedBarangId" />
+        <input type="hidden" id="selectedBarangNama" />
+        <div class="table-responsive">
+            <table class="table" id="detailTable">
+                <thead><tr><th>No</th><th>Kode</th><th>Nama Barang</th><th class="text-center">Qty</th><th class="text-end">Harga</th><th class="text-end">Subtotal</th><th>Aksi</th></tr></thead>
+                <tbody></tbody>
+                <tfoot><tr><td colspan="5" class="text-end fw-bold">Total:</td><td class="text-end fw-bold" id="totalAmount">Rp 0</td><td></td></tr></tfoot>
+            </table>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" id="btnSave" class="btn btn-argon btn-lg"><i class="fas fa-save me-1"></i> Simpan Pembelian</button>
+            <a asp-action="Index" class="btn btn-secondary btn-lg">Batal</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var items = [];
+$('#searchBarang').on('input', function() {
+    var term = $(this).val();
+    if (term.length < 2) { $('#searchResults').hide(); return; }
+    $.get('/Barang/Search', { term: term }, function(data) {
+        var html = '';
+        data.forEach(function(b) {
+            html += '<a href="#" class="list-group-item list-group-item-action search-item" data-id="'+b.id+'" data-kode="'+b.kode+'" data-nama="'+b.nama+'" data-harga="'+b.hargaBeli+'">'
+                +'<strong>'+b.kode+'</strong> - '+b.nama+' - Rp '+Number(b.hargaBeli).toLocaleString('id-ID')+'</a>';
+        });
+        if (data.length===0) html='<div class="list-group-item text-muted">Tidak ditemukan</div>';
+        $('#searchResults').html(html).show();
+    });
+});
+$(document).on('click','.search-item',function(e){
+    e.preventDefault();
+    $('#selectedBarangId').val($(this).data('id'));
+    $('#selectedBarangNama').val($(this).data('nama'));
+    $('#searchBarang').val($(this).data('kode')+' - '+$(this).data('nama'));
+    $('#hargaBeli').val($(this).data('harga'));
+    $('#searchResults').hide();
+    $('#qty').focus();
+});
+$(document).on('keydown','#searchBarang',function(e){
+    if(e.key==='Enter'){
+        e.preventDefault();
+        var val=$(this).val().trim();
+        if(val){
+            $.get('/Barang/GetByBarcode',{barcode:val},function(data){
+                $('#selectedBarangId').val(data.id);
+                $('#selectedBarangNama').val(data.nama);
+                $('#searchBarang').val(data.kode+' - '+data.nama);
+                $('#hargaBeli').val(data.hargaBeli);
+                $('#qty').focus();
+            });
+        }
+    }
+});
+$('#btnAddItem').click(function(){
+    var barangId=$('#selectedBarangId').val(),nama=$('#selectedBarangNama').val(),kode=$('#searchBarang').val().split(' - ')[0];
+    var qty=parseInt($('#qty').val())||0,harga=parseFloat($('#hargaBeli').val())||0;
+    if(!barangId||qty<=0||harga<=0){alert('Pilih barang, qty dan harga harus valid!');return;}
+    items.push({barangId:parseInt(barangId),namaBarang:nama,kode:kode,qty:qty,hargaBeli:harga,subtotal:qty*harga});
+    renderTable(); clearInput();
+});
+function renderTable(){
+    var html='',total=0;
+    items.forEach(function(item,idx){
+        total+=item.subtotal;
+        html+='<tr><td>'+(idx+1)+'</td><td>'+item.kode+'</td><td>'+item.namaBarang+'</td><td class="text-center">'+item.qty+'</td><td class="text-end">Rp '+Number(item.hargaBeli).toLocaleString('id-ID')+'</td><td class="text-end">Rp '+Number(item.subtotal).toLocaleString('id-ID')+'</td><td><button class="btn btn-sm btn-danger" onclick="removeItem('+idx+')"><i class="fas fa-trash"></i></button></td></tr>';
+    });
+    $('#detailTable tbody').html(html);
+    $('#totalAmount').text('Rp '+total.toLocaleString('id-ID'));
+}
+function removeItem(idx){items.splice(idx,1);renderTable();}
+function clearInput(){$('#searchBarang').val('').focus();$('#selectedBarangId,#selectedBarangNama').val('');$('#qty').val(1);$('#hargaBeli').val('');}
+$('#btnSave').click(function(){
+    if(!$('#supplierId').val()){alert('Pilih Supplier!');return;}
+    if(items.length===0){alert('Tambahkan minimal 1 barang!');return;}
+    var data={
+        pembelian:{noFaktur:$('#noFaktur').val(),tanggal:$('#tanggal').val(),supplierId:parseInt($('#supplierId').val()),keterangan:$('#keterangan').val()},
+        details:items.map(function(i){return{barangId:i.barangId,namaBarang:i.namaBarang,qty:i.qty,hargaBeli:i.hargaBeli,subtotal:i.subtotal};})
+    };
+    $.ajax({url:'/Pembelian/Create',type:'POST',contentType:'application/json',data:JSON.stringify(data),
+        success:function(res){if(res.success){alert(res.message);window.location.href='/Pembelian/Invoice/'+res.id;}else{alert(res.message);}},
+        error:function(){alert('Gagal menyimpan!');}
+    });
+});
+$(document).click(function(e){if(!$(e.target).closest('#searchBarang,#searchResults').length)$('#searchResults').hide();});
+</script>
+}
